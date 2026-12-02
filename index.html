@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Health Wallet Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* VOICE: calm, clinical, reassuring; a product that already shipped
+   IDEA: one shared record seen through six different apps, one per role
+   PICTURE: the app itself; each role gets its own colour band and portal
+   COLOUR and TYPE: deep teal ground, white cards, role colours, alert orange; Schibsted Grotesk
+   LAYOUT: role chips on top, portal in the middle, "what just happened" note and tabs at the bottom */
+:root{color-scheme:light;--ink:#10242B;--soft:#56707A;--line:#DCE7E8;--bg:#EEF4F4;--teal:#0D6B70;--warn:#C2410C;--warnbg:#FFF1E8;--ok:#15803D;--okbg:#E9F7EE;--bad:#B91C1C;--badbg:#FDECEC;--lil:#5B3FB0;--lilbg:#F0ECFB;--rc:#0D6B70}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:#0B3B40;color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,sans-serif;display:flex;justify-content:center;overflow-x:clip}
+.app{width:100%;max-width:440px;height:100%;background:var(--bg);display:flex;flex-direction:column;position:relative;padding-top:env(safe-area-inset-top,0px);overflow:hidden}
+@media(min-width:600px){body{align-items:center;padding:24px}.app{height:min(900px,calc(100vh - 48px));border-radius:40px;box-shadow:0 30px 80px rgba(0,0,0,.45)}}
+.roles{display:flex;gap:6px;overflow-x:auto;padding:10px 10px 8px;background:#082B2F;scrollbar-width:none}.roles::-webkit-scrollbar{display:none}
+.roles button{flex:none;min-height:38px;padding:6px 12px;border-radius:99px;font-size:13px;background:rgba(255,255,255,.1);color:#CFE3E4;border:0;font-weight:700}
+.roles button[aria-pressed=true]{background:#fff;color:#082B2F}
+header{background:var(--rc);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;transition:background .3s}
+header .who{flex:1}header b{display:block;font-size:18px}header span{font-size:13px;opacity:.8}
+.av{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.2);display:grid;place-items:center;font-weight:800;font-size:14px}
+.badge{font-size:11px;font-weight:700;background:rgba(255,255,255,.16);padding:5px 9px;border-radius:99px;white-space:nowrap}
+main{flex:1;overflow-y:auto;padding:16px 14px 20px;display:flex;flex-direction:column;gap:12px}
+.card{background:#fff;border-radius:18px;padding:16px;border:1px solid var(--line)}
+.card h3{margin:0 0 10px;font-size:14px;color:var(--soft);font-weight:600}
+.big{font-size:24px;font-weight:800;line-height:1.15;margin:0}
+.row{display:flex;align-items:center;gap:10px}.sb{justify-content:space-between}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px}.kv span{color:var(--soft)}
+.alert{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 12px;font-weight:700;font-size:14px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--okbg);color:var(--ok);white-space:nowrap}
+.pill.l{background:var(--lilbg);color:var(--lil)}.pill.w{background:var(--warnbg);color:var(--warn)}.pill.r{background:var(--badbg);color:var(--bad)}.pill.g{background:#EEF2F3;color:var(--soft)}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:46px;padding:10px 16px;font-weight:700;font-size:15px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #F59E0B;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:var(--rc);color:#fff;width:100%}.danger{background:var(--warn);color:#fff;width:100%}
+.ghost{background:#fff;color:var(--rc);border:2px solid var(--rc);width:100%}
+.sm{min-height:38px;padding:6px 12px;font-size:13px;width:auto}
+.stack{display:flex;flex-direction:column;gap:8px}
+.tog{width:52px;height:30px;min-height:0;padding:0;border-radius:99px;background:#C9D6D8;position:relative;flex:none;transition:background .2s}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.tog[aria-checked=true]{background:var(--teal)}.tog[aria-checked=true]::after{left:25px}
+.perm{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}.perm:first-of-type{border-top:0}
+.perm .t{flex:1}.perm b{display:block;font-size:15px}.perm small{color:var(--soft);font-size:13px}
+label{font-size:13px;color:var(--soft);font-weight:600;display:flex;flex-direction:column;gap:4px}
+input,select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);width:100%}
+.ev{display:grid;grid-template-columns:10px 1fr;gap:12px;padding:6px 0}.ev i{width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--teal)}
+.ev.bad i{background:var(--bad)}.ev.warn i{background:var(--warn)}.ev.lil i{background:var(--lil)}.ev b{font-size:14px}.ev p{margin:1px 0 0;font-size:13px;color:var(--soft)}
+.hash{font:500 11px "JetBrains Mono",monospace;color:#8AA3A9}
+.locked{color:#6B8790;font-size:14px;display:flex;align-items:center;gap:8px;padding:12px;border:1px dashed #BFD0D3;border-radius:12px;background:#F7FAFA}
+.scan{position:relative;height:190px;border-radius:18px;background:#0E1B1F;overflow:hidden;display:grid;place-items:center}
+.eye{width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,#0b0b0b 0 20%,#3E6B5C 21% 40%,#7FA88F 41% 55%,#d9e6e4 56% 100%);box-shadow:0 0 0 6px #1d3237}
+.beam{position:absolute;left:0;right:0;height:3px;background:#5EEAD4;box-shadow:0 0 18px #5EEAD4;top:10%;animation:sweep 1.2s ease-in-out infinite alternate}
+@keyframes sweep{to{top:88%}}
+.shares{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sh{border-radius:12px;padding:8px;font-size:12px;text-align:center;border:2px solid var(--line);color:var(--soft)}
+.sh b{display:block;font-size:12px;color:var(--ink)}.sh.on{border-color:var(--ok);background:var(--okbg)}.sh.off{opacity:.45}
+.note{margin:0 10px 8px;background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px;font-size:14px;display:none;gap:10px;align-items:flex-start}
+.note.show{display:flex;animation:up .3s ease}.note .x{flex:1}.note b{display:block;font-size:12px;color:#7FD1C9;letter-spacing:.02em}
+.note button{background:#fff;color:var(--ink);min-height:36px;padding:6px 12px;font-size:13px;flex:none;align-self:center}
+@keyframes up{from{opacity:0;transform:translateY(10px)}}
+nav{background:#fff;border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{background:none;color:var(--soft);font-size:12px;min-height:46px;padding:4px;border-radius:12px}
+nav button[aria-current=true]{color:var(--rc);background:#E9F1F1}
+.foot{font-size:12px;color:var(--soft);text-align:center;margin:0}
+.who-l{font-size:13px;color:var(--soft)}
+.fade{animation:up .3s ease}
+@media(prefers-reduced-motion:reduce){.beam,.fade,.note.show{animation:none}.tog,.tog::after,header{transition:none}}
+</style></head><body>
+<div class="app">
+ <div class="roles" id="roles" role="toolbar" aria-label="Choose who you are"></div>
+ <header><div class="av" id="av"></div><div class="who"><b id="hname"></b><span id="hsub"></span></div><span class="badge">Demo · fictional</span></header>
+ <main id="main"></main>
+ <div class="note" id="note" role="status" aria-live="polite"><div class="x" id="notex"></div><button id="notego" hidden></button></div>
+ <nav id="nav" aria-label="Sections"></nav>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROLES={
+ ana:{n:'Ana',t:'Ana Ruiz, 72',s:'Patient · her own wallet',c:'#0D6B70',av:'AR',tabs:[['profile','Profile'],['access','Access'],['activity','Activity']]},
+ d112:{n:'112',t:'112 coordination centre',s:'Dispatcher',c:'#B45309',av:'112',tabs:[['incidents','Incidents']]},
+ para:{n:'Paramedic',t:'Ambulance A-12',s:'Paramedic',c:'#0E7490',av:'A-12',tabs:[['scan','Patient'],['mylog','My actions']]},
+ doc:{n:'Doctor',t:'Dr. Lucía Gómez',s:'Family doctor · Centro de Salud Sur',c:'#1E5AA8',av:'LG',tabs:[['patients','Patients']]},
+ hosp:{n:'Hospital admin',t:'Hospital Norte',s:'Admissions and billing office',c:'#5B3FB0',av:'HN',tabs:[['admit','Admissions'],['billing','Billing']]},
+ ins:{n:'Insurer',t:'Alma Seguros',s:'Claims department',c:'#16323A',av:'AS',tabs:[['claims','Claims'],['member','Members']]}};
+const fresh=()=>({role:'ana',tab:{ana:'profile',d112:'incidents',para:'scan',doc:'patients',hosp:'admit',ins:'claims'},
+ prof:{blood:'A+',allergies:'Penicillin',meds:'Acenocoumarol (anticoagulant)',cond:'Atrial fibrillation',contact:'Marta Ruiz, daughter · 600 000 000'},
+ notes:[{by:'Dr. Lucía Gómez',d:'12 Nov',txt:'Headaches for a week. Blood pressure 150/95. Review in 7 days.'}],
+ perm:{doc:true,er:true,hosp:true,ins:true,research:false},
+ inc:null,scanned:false,coverage:null,claims:[],log:[],n:0,editing:false});
+let S=fresh();
+const hx=()=>'0x'+Array.from({length:6},()=>'0123456789abcdef'[Math.random()*16|0]).join('')+'…'+(Math.random()*4096|0).toString(16).padStart(3,'0');
+const clock=()=>{const d=new Date(2026,11,2,9,0);d.setMinutes(d.getMinutes()+S.n++*3);return d.toTimeString().slice(0,5)};
+function log(title,detail,kind='',who=''){S.log.unshift({title,detail,kind,who,time:clock(),h:hx()})}
+function note(what,where){ // where: [role,tab,label]
+ $('notex').innerHTML=`<b>What just happened</b>${what}`;const g=$('notego');
+ if(where){g.hidden=false;g.textContent=where[2];g.onclick=()=>{go(where[0],where[1])}}else g.hidden=true;
+ $('note').classList.add('show')}
+const hide=()=>$('note').classList.remove('show');
+function go(r,t){S.role=r;if(t)S.tab[r]=t;hide();render()}
+log('Wallet created','Profile encrypted. Only fingerprints go on the shared log.','', 'Ana');
+log('Insurance credential added','Alma Seguros signed it. Plan details stay private.','lil','Alma Seguros');
+
+const P=S=>S.prof;
+const profileKV=(full)=>`<div class="kv"><span>Blood type</span><b>${esc(P(S).blood)}</b><span>Allergies</span><b>${esc(P(S).allergies)}</b><span>Medication</span><b>${esc(P(S).meds)}</b><span>Conditions</span><b>${esc(P(S).cond)}</b><span>Contact</span><b>${esc(P(S).contact)}</b></div>`;
+const isAnti=()=>/anticoag|acenocoum|sintrom|warfarin|apixaban|rivaroxaban/i.test(P(S).meds);
+const incOpen=()=>S.inc&&S.inc.status==='open';
+const evs=(list)=>list.length?list.map(e=>`<div class="ev ${e.kind}"><i></i><div><b>${esc(e.title)}</b><p>${esc(e.detail)}</p><span class="hash">${e.time} · ${e.who?esc(e.who)+' · ':''}${e.h}</span></div></div>`).join(''):'<p class="foot">Nothing yet.</p>';
+const lockedCard=(msg)=>`<div class="locked">🔒 ${msg}</div>`;
+
+const V={
+/* ---------- ANA ---------- */
+profile(){return `
+ <div class="card fade"><div class="row sb"><h3 style="margin:0">Emergency profile</h3>${S.editing?'':'<button class="ghost sm" data-a="edit">Edit</button>'}</div>
+ ${S.editing?`<form id="pf" class="stack" style="margin-top:10px">
+   ${[['blood','Blood type'],['allergies','Allergies'],['meds','Medication'],['cond','Conditions'],['contact','Emergency contact']].map(([k,l])=>`<label>${l}<input name="${k}" value="${esc(P(S)[k])}"></label>`).join('')}
+   <button class="primary" type="submit">Save and encrypt</button></form>`
+ :`${isAnti()?'<div class="alert" style="margin:10px 0">On anticoagulants: bleeding risk in surgery</div>':'<div style="height:10px"></div>'}${profileKV()}
+   <p class="foot" style="text-align:left;margin-top:10px">Encrypted. Opens only with 2 of 3 key shares.</p>`}</div>
+ <div class="card fade"><div class="row sb"><h3 style="margin:0">Insurance</h3><span class="pill">Verified</span></div>
+  <p class="big" style="margin-top:6px">Alma Seguros</p><p class="who-l" style="margin:4px 0 0">Signed credential. Hospitals check you are covered without seeing your plan.</p></div>
+ <div class="card fade"><h3>Notes from your doctors</h3>${S.notes.map(x=>`<div class="ev lil"><i></i><div><b>${esc(x.txt)}</b><p>${esc(x.by)} · ${esc(x.d)}</p></div></div>`).join('')}</div>`},
+access(){const L=[['doc','Dr. Lucía Gómez','Family doctor · full history, can add notes'],['er','Emergency teams','Emergency profile only, only during a 112 incident'],['hosp','Hospital Norte admin','Coverage yes or no, and claims. Never your history'],['ins','Alma Seguros','Only “covered: yes or no” and claims that match an emergency'],['research','Research studies','Anonymous data for medical research']];
+ return `<div class="card fade"><h3>Who can see what</h3>${L.map(([k,n,d])=>`<div class="perm"><div class="t"><b>${n}</b><small>${d}</small></div><button class="tog" role="switch" aria-label="${n}" aria-checked="${S.perm[k]}" data-perm="${k}"></button></div>`).join('')}</div>
+ <div class="card fade"><h3>Your keys</h3><div class="shares"><div class="sh on"><b>Share 1</b>Your phone</div><div class="sh on"><b>Share 2</b>Health service</div><div class="sh on"><b>Share 3</b>Custody node</div></div>
+  <p class="who-l" style="margin:10px 0 0">Any 2 of 3 open your data. No single party holds a whole key. Share 3 is released only during an open 112 incident.</p></div>`},
+activity(){return `<div class="card fade"><h3>Everything that happened to your data</h3>${evs(S.log)}</div><p class="foot">Refused attempts are logged too. No single party can edit this log alone.</p>`},
+
+/* ---------- 112 ---------- */
+incidents(){const i=S.inc;return `
+ <div class="card fade"><h3>New call</h3>${i&&i.status==='open'?`<p style="margin:0">Incident <b>${i.id}</b> is open. Ambulance A-12 is on its way.</p>`:`
+  <div class="stack"><label>What happened<select id="itype"><option>Collapsed in the street</option><option>Possible stroke</option><option>Traffic accident</option><option>Fall at home</option></select></label>
+  <label>Assign unit<select id="iunit"><option>Ambulance A-12</option></select></label>
+  <button class="primary" data-a="openInc">Open incident and assign A-12</button></div>`}</div>
+ <div class="card fade"><h3>Incidents</h3>${i?`<div class="row sb"><div><b>${i.id}</b><div class="who-l">${esc(i.type)} · A-12</div></div><span class="pill ${i.status==='open'?'w':'g'}">${{open:'Open',handed:'Handed over',closed:'Closed'}[i.status]}</span></div>
+  ${i.status!=='closed'?'<button class="ghost" style="margin-top:12px" data-a="closeInc">Close incident</button>':''}`:'<p class="foot" style="text-align:left">No incidents yet.</p>'}</div>
+ <p class="foot">112 never sees the medical data. It only signs that an emergency is real.</p>`},
+
+/* ---------- PARAMEDIC ---------- */
+scan(){const i=S.inc;
+ if(S.scanned&&incOpen())return `<div class="card fade"><div class="row sb"><b style="font-size:20px">Ana Ruiz, 72</b><span class="pill w">Emergency view</span></div>
+  <div class="shares" style="margin:12px 0"><div class="sh off"><b>Share 1</b>Ana’s phone</div><div class="sh on"><b>Share 2</b>Health service</div><div class="sh on"><b>Share 3</b>Custody ✓ ${i.id}</div></div>
+  ${isAnti()?'<div class="alert" style="margin-bottom:10px">Anticoagulants: warn the surgical team</div>':''}${profileKV()}
+  <div style="margin-top:10px">${lockedCard('Doctor’s notes and history stay closed')}</div></div>
+  <div class="stack"><button class="primary" data-a="handover">Hand over to Hospital Norte</button></div>`;
+ return `<div class="card fade"><h3>Current incident</h3>${incOpen()?`<div class="row sb"><b>${i.id}</b><span class="pill w">Open · assigned to you</span></div><p class="who-l" style="margin:6px 0 0">${esc(i.type)}. The patient carries no ID.</p>`:`<p style="margin:0">No incident assigned to you.</p><p class="who-l" style="margin:4px 0 0">Try scanning anyway: the system will refuse.</p>`}</div>
+ <div class="card fade"><div class="scan" id="scan"><div class="eye"></div></div></div>
+ <button class="primary" data-a="scan">Scan iris</button>`},
+mylog(){return `<div class="card fade"><h3>Actions by ambulance A-12</h3>${evs(S.log.filter(e=>e.who==='Ambulance A-12'))}</div>`},
+
+/* ---------- DOCTOR ---------- */
+patients(){if(!S.perm.doc)return `<div class="card fade"><b style="font-size:18px">Ana Ruiz</b>${lockedCard('Ana has removed your access. You see nothing until she gives it back.')}</div>`;
+ return `<div class="card fade"><div class="row sb"><b style="font-size:20px">Ana Ruiz, 72</b><span class="pill">Access granted by Ana</span></div><div style="height:10px"></div>${profileKV()}</div>
+ <div class="card fade"><h3>History</h3>${S.notes.map(x=>`<div class="ev lil"><i></i><div><b>${esc(x.txt)}</b><p>${esc(x.by)} · ${esc(x.d)}</p></div></div>`).join('')}</div>
+ <form class="card fade stack" id="nf"><h3 style="margin:0">Add to Ana’s record</h3>
+  <label>Note<input name="txt" placeholder="e.g. Headache gone. Keep acenocoumarol." required></label>
+  <label>Update medication (optional)<input name="meds" value="${esc(P(S).meds)}"></label>
+  <button class="primary" type="submit">Sign and save</button></form>`},
+
+/* ---------- HOSPITAL ADMIN ---------- */
+admit(){const i=S.inc,arrived=i&&i.status!=='open'&&S.scanned;
+ return `<div class="card fade"><h3>Arrivals</h3>${arrived?`<div class="row sb"><div><b>Ana Ruiz</b><div class="who-l">From A-12 · ${i.id}</div></div><span class="pill">Arrived</span></div>`:'<p class="foot" style="text-align:left">No patients handed over yet. (Play the paramedic first.)</p>'}</div>
+ <div class="card fade"><h3>Coverage</h3>${S.coverage?`<div class="row sb"><b style="font-size:22px">Covered ✓</b><span class="pill l">Plan hidden</span></div><p class="who-l" style="margin:6px 0 0">Zero-knowledge proof verified. The health service node built it because Ana is unconscious.</p>`:'<p class="who-l" style="margin:0 0 10px">Check Ana is insured without seeing her policy.</p>'}
+  ${S.coverage?'':`<button class="primary" data-a="cover" ${arrived?'':'disabled'}>Check coverage</button>`}</div>
+ <div class="card fade"><h3>Medical history</h3>${lockedCard('The admin office never sees Ana’s medical data')}</div>`},
+billing(){const i=S.inc,can=i&&i.status!=='open'&&S.scanned;
+ return `<div class="card fade"><h3>Send a claim to Alma Seguros</h3><p class="who-l" style="margin:0 0 10px">The contract accepts only claims that match a recorded emergency handed over to this hospital.</p>
+  <div class="stack"><button class="primary" data-a="claim" ${can&&!S.claims.some(c=>c.ok)?'':'disabled'}>Send claim for ${i?i.id:'the incident'}</button>
+  <button class="ghost" data-a="fake">Send a claim with no emergency behind it</button></div></div>
+ <div class="card fade"><h3>Claims sent</h3>${S.claims.length?S.claims.map(c=>`<div class="row sb" style="padding:6px 0"><div><b>${c.id}</b><div class="who-l">${c.inc}</div></div><span class="pill ${c.ok?(c.paid?'l':''):'r'}">${c.ok?(c.paid?'Paid · amount private':'Accepted'):'Blocked · no emergency'}</span></div>`).join(''):'<p class="foot" style="text-align:left">None yet.</p>'}</div>`},
+
+/* ---------- INSURER ---------- */
+claims(){return `<div class="card fade"><h3>Incoming claims</h3>${S.claims.length?S.claims.map(c=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row sb"><b>${c.id}</b><span class="pill ${c.ok?(c.paid?'l':''):'r'}">${c.ok?(c.paid?'Paid':'Matches '+c.inc):'Blocked automatically'}</span></div>
+  ${c.ok&&!c.paid?`<button class="primary sm" style="margin-top:8px" data-pay="${c.id}">Pay (amount stays private)</button>`:''}</div>`).join(''):'<p class="foot" style="text-align:left">No claims yet. (Play the hospital admin first.)</p>'}</div>
+ <p class="foot">You never review fake claims: the contract blocks them before they reach you.</p>`},
+member(){return `<div class="card fade"><div class="row sb"><b style="font-size:20px">Member pt_7f3a9c</b><span class="pill">Covered</span></div><p class="who-l">That is all you see: a pseudonymous ID and “covered”.</p>
+  <button class="ghost" data-a="insPeek">Open member’s medical record</button></div>`}
+};
+
+function render(){
+ const r=ROLES[S.role];document.documentElement.style.setProperty('--rc',r.c);
+ $('roles').innerHTML=Object.entries(ROLES).map(([k,v])=>`<button data-role="${k}" aria-pressed="${S.role===k}">${v.n}</button>`).join('')+'<button data-a="reset">Reset</button>';
+ $('av').textContent=r.av;$('hname').textContent=r.t;$('hsub').textContent=r.s;
+ const tab=S.tab[S.role];$('main').innerHTML=V[tab]();$('main').scrollTop=0;
+ $('nav').innerHTML=r.tabs.map(([k,n])=>`<button data-tab="${k}" aria-current="${tab===k}">${n}</button>`).join('');
+ const pf=$('pf');if(pf)pf.onsubmit=e=>{e.preventDefault();const f=new FormData(pf);for(const[k,v]of f)S.prof[k]=v.trim()||'—';S.editing=false;
+  log('Profile updated by Ana','New version encrypted. Its fingerprint went on the log.','', 'Ana');render();
+  note('Ana changed her emergency profile. The paramedic and the doctor will see the new version.',['para','scan','See the paramedic’s app'])};
+ const nf=$('nf');if(nf)nf.onsubmit=e=>{e.preventDefault();const f=new FormData(nf);const txt=f.get('txt').trim(),meds=f.get('meds').trim();
+  S.notes.unshift({by:'Dr. Lucía Gómez',d:'Today',txt});if(meds&&meds!==P(S).meds){S.prof.meds=meds;log('Medication updated by Dr. Gómez',meds,'lil','Dr. Lucía Gómez')}
+  log('Note added by Dr. Gómez',txt,'lil','Dr. Lucía Gómez');render();
+  note('The doctor signed a note in Ana’s record. Ana sees it in her profile right away.',['ana','profile','See Ana’s profile'])};
+}
+
+const A={
+ edit(){S.editing=true;render()},
+ reset(){S=fresh();log('Wallet created','Profile encrypted. Only fingerprints go on the shared log.','','Ana');log('Insurance credential added','Alma Seguros signed it.','lil','Alma Seguros');hide();render()},
+ openInc(){const type=$('itype').value;S.inc={id:'INC-'+(4400+(Math.random()*99|0)),type,status:'open'};S.scanned=false;S.coverage=null;
+  log(`112 incident ${S.inc.id} opened`,`${type}. Ambulance A-12 assigned, valid 4 hours.`,'warn','112');render();
+  note('An emergency is now recorded and assigned to ambulance A-12. That is what unlocks share 3.',['para','scan','Play the paramedic'])},
+ closeInc(){S.inc.status='closed';log(`Incident ${S.inc.id} closed`,'All emergency access ended.','', '112');render();note('The incident is closed. Nobody can open Ana’s emergency profile now.',['ana','activity','See Ana’s activity'])},
+ scan(){const b=document.querySelector('[data-a=scan]');b.disabled=true;b.textContent='Scanning…';$('scan').insertAdjacentHTML('beforeend','<div class="beam"></div>');
+  setTimeout(()=>{
+   if(!incOpen()){log('Refused: emergency profile','Ambulance A-12 scanned without an open 112 incident.','bad','Ambulance A-12');render();
+    note('Refused. Without an open 112 incident, share 3 stays locked. The attempt is logged and Ana will see it.',['d112','incidents','Open an incident as 112']);return}
+   if(!S.perm.er){log('Refused: emergency profile','Ana has switched off emergency access.','bad','Ambulance A-12');render();
+    note('Ana switched off emergency access in her settings, so nothing opens.',['ana','access','See Ana’s access settings']);return}
+   S.scanned=true;log('Emergency profile opened',`By ambulance A-12 during ${S.inc.id}. Shares 2 and 3 used.`,'warn','Ambulance A-12');
+   log('Marta Ruiz was notified','“Ana is being treated by ambulance A-12.”','','System');render();
+   note('Wallet found by iris. The paramedic sees only the emergency profile. Ana’s daughter got a message.',['ana','activity','See it in Ana’s activity'])},1500)},
+ handover(){S.inc.status='handed';log('Handover to Hospital Norte','Ambulance A-12 access ended automatically.','', 'Ambulance A-12');render();
+  note('Ana is at Hospital Norte. The ambulance can no longer open her profile.',['hosp','admit','Play the hospital admin'])},
+ cover(){if(!S.perm.hosp){log('Refused: coverage check','Ana has removed Hospital Norte’s access.','bad','Hospital Norte');render();note('Ana removed the hospital’s access, so the check is refused.',['ana','access','See Ana’s access']);return}
+  S.coverage=true;log('Coverage checked by Hospital Norte','Answer: covered. Plan details not shared.','lil','Hospital Norte');render();
+  note('The hospital knows Ana is covered. It never saw her policy.',['hosp','billing','Go to billing'])},
+ claim(){const c={id:'CLM-'+(1040+S.claims.length+1),inc:S.inc.id,ok:true,paid:false};S.claims.unshift(c);
+  log(`Claim ${c.id} accepted`,`Matches ${S.inc.id}. Amount sealed.`,'lil','Hospital Norte');render();
+  note('The contract checked the claim against the recorded emergency and accepted it.',['ins','claims','Play the insurer'])},
+ fake(){const c={id:'CLM-'+(1040+S.claims.length+1),inc:'no incident',ok:false};S.claims.unshift(c);
+  log(`Claim ${c.id} blocked`,'No recorded emergency behind it.','bad','Hospital Norte');render();
+  note('Blocked automatically: there is no emergency behind this claim. The insurer never had to check it.',['ins','claims','See the insurer’s inbox'])},
+ insPeek(){log('Refused: medical record','Alma Seguros tried to open Ana’s record. Insurers never get medical data.','bad','Alma Seguros');render();
+  note('Refused and logged. The insurer only ever sees “covered” and matching claims.',['ana','activity','See Ana’s activity'])}
+};
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.dataset.role){go(b.dataset.role);return}
+ if(b.dataset.tab){S.tab[S.role]=b.dataset.tab;hide();render();return}
+ if(b.dataset.a&&A[b.dataset.a]){A[b.dataset.a]();return}
+ if(b.dataset.perm){const k=b.dataset.perm;S.perm[k]=!S.perm[k];const nm={doc:'Dr. Lucía Gómez',er:'Emergency teams',hosp:'Hospital Norte admin',ins:'Alma Seguros',research:'Research studies'}[k];
+  log(`${S.perm[k]?'Access granted':'Access removed'}: ${nm}`,'Changed by Ana in Access.','', 'Ana');render();
+  const where={doc:['doc','patients','See the doctor’s portal'],er:['para','scan','See the paramedic’s app'],hosp:['hosp','admit','See the hospital portal'],ins:['ins','member','See the insurer portal'],research:null}[k];
+  note(`${nm} ${S.perm[k]?'can now see what you allowed':'can no longer see your data'}.`,where);return}
+ if(b.dataset.pay){const c=S.claims.find(x=>x.id===b.dataset.pay);c.paid=true;log(`Claim ${c.id} paid by Alma Seguros`,'Anyone can check it was paid. Only Ana and the hospital know how much.','lil','Alma Seguros');render();
+  note('Paid. The proof of payment is on the shared log, the amount is not.',['ana','activity','See it in Ana’s activity'])}
+});
+render();
+note('Tap a role at the top to switch. Start as Ana, then play 112 → Paramedic → Hospital admin → Insurer.',null);
+}
+</script>
+</body></html>
